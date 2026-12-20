@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>WriteTrace</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#0e1a2b; --bg2:#13233a; --panel:#f7f9fc; --ink:#0b1626; --muted:#6b7a90;
+    --teal:#38d9c4; --blue:#2b5fd9; --line:#243650;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:#fff;font-family:"Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden}
+  header{display:flex;align-items:center;gap:14px;padding:14px 22px}
+  header svg{width:30px;height:20px}
+  header h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
+  .meta{margin-left:auto;display:flex;gap:22px;font-family:Consolas,monospace;font-size:13px;color:#c5d0e0}
+  .meta span+span::before{content:"/";margin-right:22px;color:#5d7090}
+  .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 22px 12px}
+  button,select,label.btn{background:var(--bg2);color:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
+  button:hover,select:hover,label.btn:hover{border-color:var(--teal)}
+  button.primary{background:var(--teal);color:#06231f;border-color:var(--teal);font-weight:600}
+  button.live{background:#c0392b;border-color:#c0392b}
+  button:disabled{opacity:.4;cursor:default}
+  input[type=range]{accent-color:var(--teal)}
+  #seek{flex:1;min-width:160px}
+  .chk{font-size:13px;color:#c5d0e0;display:flex;align-items:center;gap:5px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 22px;min-height:0}
+  .card{border-radius:14px;overflow:hidden;position:relative;min-height:0}
+  .video{background:#000}
+  #stage{width:100%;height:100%;display:block;cursor:crosshair}
+  .chip{position:absolute;top:12px;left:12px;background:rgba(10,20,35,.85);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .chip i{width:8px;height:8px;border-radius:50%;background:var(--teal);display:block}
+  .chip.lost i{background:#ff6b5e}
+  .hint{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;color:#9fb0c8;font-size:15px;pointer-events:none;padding:20px}
+  .hint b{color:#fff;font-size:18px}
+  .trace{background:var(--panel);color:var(--ink);display:flex;flex-direction:column;padding:16px 18px}
+  .trace .row{display:flex;justify-content:space-between;align-items:baseline}
+  .trace h2{margin:0;font-size:17px}
+  .trace small{font-family:Consolas,monospace;font-size:11px;color:#4a586c;letter-spacing:.5px}
+  #trace{flex:1;width:100%;min-height:0}
+  .legend{display:flex;justify-content:space-between;font-size:12px;color:#4a586c;align-items:center}
+  .legend span{display:flex;align-items:center;gap:8px}
+  .legend .bar{width:42px;height:4px;border-radius:2px;background:linear-gradient(90deg,#c9d6f7,#2b5fd9)}
+  .legend .dot{width:11px;height:11px;border-radius:50%;background:var(--teal);border:2px solid #0b1626}
+  footer{display:flex;align-items:center;gap:20px;padding:12px 22px 14px;background:#0b1626;margin-top:14px;height:130px}
+  footer .t{min-width:170px}
+  footer .t b{font-size:18px;display:block}
+  footer .t span{color:#a9b7cb;font-size:14px}
+  footer .sep{width:1px;align-self:stretch;background:var(--line)}
+  #write{flex:1;height:100%;min-width:0}
+  footer .acts{display:flex;flex-direction:column;gap:6px}
+  #toast{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);background:#c0392b;padding:9px 16px;border-radius:8px;font-size:13px;display:none;max-width:80vw}
+  body.drag main{outline:2px dashed var(--teal);outline-offset:-6px}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 30 20" fill="none" stroke="#38d9c4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 10h6l3-8 5 16 3-8h11"/></svg>
+  <h1>WriteTrace</h1>
+  <div class="meta"><span id="mName">sin fuente</span><span id="mFps">-- FPS</span><span id="mRes">--</span></div>
+</header>
+
+<div class="toolbar">
+  <label class="btn primary" for="file">Abrir vídeo…</label>
+  <input id="file" type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.avi,.m4v,.ogv,.wmv" hidden>
+  <select id="camSel" title="Cámara"><option value="">Cámara…</option></select>
+  <button id="camBtn">Conectar cámara</button>
+  <button id="play" disabled>▶ Reproducir</button>
+  <input id="seek" type="range" min="0" max="1000" value="0" disabled>
+  <select id="mode" title="Modo de seguimiento"><option value="pen" selected>Lapicero (clic en la parte de arriba)</option><option value="auto">Mano (experimental)</option></select>
+  <select id="rate" title="Velocidad"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+  <label class="chk"><input type="checkbox" id="zoom" checked> Zoom</label>
+  <label class="chk"><input type="checkbox" id="mirror"> Espejo</label>
+  <label class="chk">Objetivo <input id="label" value="Pen tip" size="9" style="background:var(--bg2);color:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 7px"></label>
+</div>
+
+<main>
+  <section class="card video">
+    <canvas id="stage"></canvas>
+    <div class="chip" id="chip"><i></i><span id="chipTxt">Pen tip</span></div>
+    <div class="hint" id="hint"><b>Abre un vídeo o conecta una cámara</b><span>También puedes arrastrar un archivo aquí (MP4, WebM, MOV, MKV…)<br>Con la mano visible, haz clic UNA vez en la parte de arriba del lapicero. Una IA segmenta el lapicero en cada fotograma y se queda con su extremo superior.</span></div>
+  </section>
+  <section class="card trace">
+    <div class="row"><h2>Motion trace</h2><small>LAST 2 SECONDS</small></div>
+    <canvas id="trace"></canvas>
+    <div class="legend"><span><i class="bar"></i>Recent movement</span><span><i class="dot"></i>Current point</span></div>
+  </section>
+</main>
+
+<footer>
+  <div class="t"><b>Estimated writing</b><span>Projected tip path</span></div>
+  <div class="sep"></div>
+  <canvas id="write"></canvas>
+  <div class="acts">
+    <button id="clear">Limpiar (C)</button>
+    <button id="png">Exportar PNG</button>
+    <button id="csv">Exportar CSV</button>
+  </div>
+</footer>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

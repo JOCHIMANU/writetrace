@@ -1,0 +1,28 @@
+{
+  "name": "writetrace",
+  "productName": "WriteTrace",
+  "version": "1.0.0",
+  "description": "Reproduce y estima la escritura a partir de vídeo o cámara",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable",
+    "postinstall": "node scripts/setup.js"
+  },
+  "build": {
+    "appId": "local.writetrace",
+    "files": [
+      "main.js",
+      "src/**",
+      "vendor/**"
+    ],
+    "win": {
+      "target": "portable"
+    }
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "0.10.14",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

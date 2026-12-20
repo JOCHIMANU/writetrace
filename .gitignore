@@ -1,0 +1,7 @@
+# Se regeneran con npm install / npm run dist
+node_modules/
+vendor/
+dist/
+release/
+
+.claude/
